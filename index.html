@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CheckChoque — Gestão de Tarefas</title>
+  <title>CheckChoque — Gestão de Tarefas e Orçamentos</title>
   <meta name="theme-color" content="#2563eb" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -28,7 +28,7 @@
         </div>
         <div>
           <h1 class="font-bold text-lg leading-tight tracking-tight">CheckChoque</h1>
-          <p id="headerSubtitle" class="text-xs text-slate-400 leading-none">Gestão de tarefas em tempo real</p>
+          <p id="headerSubtitle" class="text-xs text-slate-400 leading-none">Gestão de tarefas e orçamentos</p>
         </div>
       </div>
       <div id="headerActions" class="flex items-center gap-2"></div>
@@ -47,7 +47,7 @@
     <section id="viewLogin" class="fade-in space-y-6 py-4">
       <div class="text-center space-y-2">
         <h2 class="text-2xl font-bold text-slate-900">Bem-vindo ao CheckChoque</h2>
-        <p class="text-slate-500 text-sm">Acompanhe solicitações e dê o <strong>check</strong> de conclusão em tempo real.</p>
+        <p class="text-slate-500 text-sm">Solicitações, orçamentos aprovados e <strong>check</strong> de conclusão em tempo real.</p>
       </div>
 
       <div class="grid gap-4 sm:grid-cols-2">
@@ -60,8 +60,8 @@
               </svg>
             </div>
             <h3 class="text-lg font-bold text-slate-900">Sou Cliente</h3>
-            <p class="text-sm text-slate-500 mt-1 mb-4">Digite o código enviado pelo prestador para acessar suas tarefas.</p>
-            <input id="inputClientCode" type="text" placeholder="Ex.: CK-4821" uppercase
+            <p class="text-sm text-slate-500 mt-1 mb-4">Digite o código enviado pelo prestador para acessar suas tarefas e orçamentos.</p>
+            <input id="inputClientCode" type="text" placeholder="Ex.: CK-4821"
               class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center font-mono font-bold text-lg uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
           </div>
           <button id="btnLoginClient" class="mt-4 w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold transition">
@@ -78,7 +78,7 @@
               </svg>
             </div>
             <h3 class="text-lg font-bold text-slate-900">Sou Prestador</h3>
-            <p class="text-sm text-slate-500 mt-1 mb-4">Gerencie clientes, gere códigos e marque tarefas concluídas.</p>
+            <p class="text-sm text-slate-500 mt-1 mb-4">Gerencie clientes, envie orçamentos e marque tarefas concluídas.</p>
             <input id="inputProviderPin" type="password" inputmode="numeric" placeholder="PIN (padrão: 1234)"
               class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center font-mono font-bold text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
           </div>
@@ -94,14 +94,24 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-bold text-slate-900">Meus Clientes</h2>
-          <p class="text-sm text-slate-500">Cadastre um cliente e envie o código gerado.</p>
+          <p class="text-sm text-slate-500">Cadastre, conclua ou remova clientes.</p>
         </div>
         <button id="btnOpenNewClient" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center gap-2 shadow-sm">
           <span>+ Novo Cliente</span>
         </button>
       </div>
 
-      <div id="clientsList" class="space-y-3"></div>
+      <!-- ABAS: ATIVOS / CONCLUÍDOS -->
+      <div class="flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
+        <button data-client-tab="active" class="client-tab-btn flex-1 px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white">
+          Ativos (<span id="countActiveClients">0</span>)
+        </button>
+        <button data-client-tab="archived" class="client-tab-btn flex-1 px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100">
+          Concluídos (<span id="countArchivedClients">0</span>)
+        </button>
+      </div>
+
+      <div id="clientsList" class="space-y-3 pb-10"></div>
     </section>
 
     <!-- 3. PAINEL DE TAREFAS (COMPARTILHADO: CLIENTE E PRESTADOR) -->
@@ -110,19 +120,32 @@
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span id="taskViewClientName" class="text-xl font-bold text-slate-900">Cliente</span>
               <span id="taskViewClientCode" class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-mono text-xs font-bold border border-slate-200"></span>
+              <span id="taskViewClientStatusBadge" class="hidden px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800 text-[11px] font-bold">CONCLUÍDO</span>
             </div>
             <p id="taskViewClientMeta" class="text-xs text-slate-500 mt-1"></p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button id="btnCopyInviteFromTasks" class="hidden px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100">
               Copiar Convite
             </button>
             <button id="btnOpenNewTask" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm">
               + Nova Tarefa
             </button>
+          </div>
+        </div>
+
+        <!-- RESUMO FINANCEIRO & PROGRESSO -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Aprovado</p>
+            <p id="totalApprovedValue" class="text-lg font-bold text-slate-900">R$ 0,00</p>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-200">
+            <p class="text-[11px] font-semibold text-emerald-700 uppercase">Total Concluído</p>
+            <p id="totalDoneValue" class="text-lg font-bold text-emerald-800">R$ 0,00</p>
           </div>
         </div>
 
@@ -140,10 +163,11 @@
 
       <!-- FILTROS E BUSCA -->
       <div class="flex flex-col sm:flex-row gap-3">
-        <div class="flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
-          <button data-filter="all" class="filter-btn flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">Todas</button>
-          <button data-filter="pending" class="filter-btn flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Pendentes</button>
-          <button data-filter="done" class="filter-btn flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Concluídas</button>
+        <div class="flex flex-wrap bg-white p-1 rounded-xl border border-slate-200 shadow-sm gap-1">
+          <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">Todas</button>
+          <button data-filter="budget" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Orçamento</button>
+          <button data-filter="approved" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Aprovadas</button>
+          <button data-filter="done" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Concluídas</button>
         </div>
         <input id="inputSearchTask" type="text" placeholder="Buscar tarefa..."
           class="flex-1 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -214,6 +238,31 @@
     </div>
   </div>
 
+  <!-- MODAL: ORÇAR TAREFA (PRESTADOR) -->
+  <div id="modalQuoteTask" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Enviar Orçamento</h3>
+        <button onclick="closeModal('modalQuoteTask')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <p id="quoteTaskLabel" class="text-sm font-medium text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200"></p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Valor do serviço (R$) *</label>
+          <input id="quoteTaskPrice" type="number" step="0.01" min="0" placeholder="Ex.: 250.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Observação / Prazo (opcional)</label>
+          <textarea id="quoteTaskNote" rows="2" placeholder="Ex.: Inclui material e mão de obra." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeModal('modalQuoteTask')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
+        <button id="btnConfirmQuote" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">Enviar para o Cliente</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CONCLUIR TAREFA (CHECK DO PRESTADOR) -->
   <div id="modalCompleteTask" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4">
@@ -264,6 +313,7 @@
 
     let session = JSON.parse(localStorage.getItem('cc_session') || 'null');
     let currentFilter = 'all';
+    let currentClientTab = 'active';
     let currentClient = null;
     let allClients = [];
     let currentTasks = [];
@@ -271,6 +321,7 @@
     let unsubTasks = null;
     let editingTaskId = null;
     let completingTaskId = null;
+    let quotingTaskId = null;
 
     // Helpers UI
     const $ = (id) => document.getElementById(id);
@@ -300,14 +351,26 @@
       return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     }
 
+    function formatBRL(val) {
+      const num = Number(val || 0);
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
     function generateClientCode() {
       const num = Math.floor(1000 + Math.random() * 9000);
       return `CK-${num}`;
     }
 
-    // Fallback LocalStorage (caso offline / sem acesso ao Firestore)
+    // Fallback LocalStorage
     const lsGet = (k) => JSON.parse(localStorage.getItem(k) || '[]');
     const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    // Normaliza status de tarefas antigas
+    function getTaskStatus(t) {
+      if (t.completed || t.status === 'done') return 'done';
+      if (t.status) return t.status;
+      return 'awaiting_quote';
+    }
 
     // Inicializar Firebase
     async function initFirebase() {
@@ -322,7 +385,7 @@
         setStatus(true, 'Sincronizado em tempo real com a nuvem (Firebase).');
       } catch (e) {
         useLocalFallback = true;
-        setStatus(false, 'Modo offline local ativo (sem conexão com o Firebase no momento).');
+        setStatus(false, 'Modo offline local ativo (sem conexão com o Firebase).');
       }
       routeApp();
     }
@@ -335,7 +398,7 @@
       $('headerActions').innerHTML = '';
 
       if (!session) {
-        $('headerSubtitle').textContent = 'Gestão de tarefas em tempo real';
+        $('headerSubtitle').textContent = 'Gestão de tarefas e orçamentos';
         $('viewLogin').classList.remove('hidden');
         return;
       }
@@ -387,49 +450,126 @@
       unsubClients = onSnapshot(q, (snap) => {
         allClients = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderClients();
-      }, (err) => {
-        setStatus(false, 'Erro ao ler clientes. Verifique se o Firestore está no modo de teste.');
+      }, () => {
+        setStatus(false, 'Erro ao ler clientes. Verifique as regras do Firestore.');
       });
     }
 
     function renderClients() {
+      const activeList = allClients.filter(c => c.status !== 'concluido');
+      const archivedList = allClients.filter(c => c.status === 'concluido');
+
+      $('countActiveClients').textContent = activeList.length;
+      $('countArchivedClients').textContent = archivedList.length;
+
+      const list = currentClientTab === 'active' ? activeList : archivedList;
       const container = $('clientsList');
-      if (!allClients.length) {
+
+      if (!list.length) {
         container.innerHTML = `
           <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 text-slate-500 text-sm">
-            Nenhum cliente cadastrado ainda.<br>Clique em <strong>+ Novo Cliente</strong> para gerar o primeiro código.
+            ${currentClientTab === 'active'
+              ? 'Nenhum cliente ativo.<br>Clique em <strong>+ Novo Cliente</strong> para gerar o primeiro código.'
+              : 'Nenhum cliente concluído ainda.'}
           </div>`;
         return;
       }
-      container.innerHTML = allClients.map(c => `
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="cursor-pointer flex-1" onclick="window.selectClient('${c.code}')">
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-slate-900">${escapeHtml(c.name)}</span>
-              <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-mono text-xs font-bold border border-blue-200">${c.code}</span>
+
+      container.innerHTML = list.map(c => {
+        const isDone = c.status === 'concluido';
+        return `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border ${isDone ? 'border-blue-200 bg-blue-50/30' : 'border-slate-200'} space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="cursor-pointer flex-1" onclick="window.selectClient('${c.code}')">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-900">${escapeHtml(c.name)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-mono text-xs font-bold border border-blue-200">${c.code}</span>
+                ${isDone ? `<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold uppercase">Concluído</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-500 mt-1">${escapeHtml(c.phone || '')} ${c.address ? '• ' + escapeHtml(c.address) : ''}</p>
+              ${isDone && c.completedAt ? `<p class="text-[11px] text-blue-700 mt-0.5">Finalizado em ${formatDate(c.completedAt)}</p>` : ''}
             </div>
-            <p class="text-xs text-slate-500 mt-1">${escapeHtml(c.phone || '')} ${c.address ? '• ' + escapeHtml(c.address) : ''}</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="window.copyInvite('${c.code}', '${escapeAttr(c.name)}')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold">
-              Copiar Convite
-            </button>
-            <button onclick="window.selectClient('${c.code}')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+            <button onclick="window.selectClient('${c.code}')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">
               Abrir Tarefas
             </button>
           </div>
-        </div>
-      `).join('');
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+            <button onclick="window.copyInvite('${c.code}', '${escapeAttr(c.name)}')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+              Copiar Convite
+            </button>
+            ${!isDone
+              ? `<button onclick="window.toggleClientStatus('${c.code}', true)" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold">Cliente Concluído</button>`
+              : `<button onclick="window.toggleClientStatus('${c.code}', false)" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold">Reabrir Cliente</button>`
+            }
+            <button onclick="window.removeClient('${c.code}', '${escapeAttr(c.name)}')" class="ml-auto px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold">
+              Remover Cliente
+            </button>
+          </div>
+        </div>`;
+      }).join('');
     }
+
+    // Abas de clientes
+    document.querySelectorAll('.client-tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.client-tab-btn').forEach(b => {
+          b.className = 'client-tab-btn flex-1 px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100';
+        });
+        btn.className = 'client-tab-btn flex-1 px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white';
+        currentClientTab = btn.dataset.clientTab;
+        renderClients();
+      };
+    });
 
     window.selectClient = (code) => {
       const c = allClients.find(x => x.code === code);
       if (c) { currentClient = c; routeApp(); }
     };
 
+    window.toggleClientStatus = async (code, finish) => {
+      const msg = finish
+        ? 'Marcar este cliente como CONCLUÍDO? Ele continuará salvo na aba "Concluídos" para consulta.'
+        : 'Reabrir este cliente para a lista de ativos?';
+      if (!confirm(msg)) return;
+
+      const payload = finish
+        ? { status: 'concluido', completedAt: new Date().toISOString() }
+        : { status: 'ativo', completedAt: null };
+
+      if (useLocalFallback) {
+        const list = lsGet('cc_clients');
+        const i = list.findIndex(x => x.code === code);
+        if (i >= 0) list[i] = { ...list[i], ...payload };
+        lsSet('cc_clients', list);
+        allClients = list;
+        renderClients();
+      } else {
+        const { doc, updateDoc } = firestoreOps;
+        await updateDoc(doc(db, 'clients', code), payload);
+      }
+      showToast(finish ? 'Cliente movido para Concluídos!' : 'Cliente reaberto!');
+    };
+
+    window.removeClient = async (code, name) => {
+      if (!confirm(`Tem certeza que deseja REMOVER o cliente "${name}" (${code})? Esta ação não pode ser desfeita.`)) return;
+
+      if (useLocalFallback) {
+        lsSet('cc_clients', lsGet('cc_clients').filter(x => x.code !== code));
+        lsSet('cc_tasks', lsGet('cc_tasks').filter(t => t.clientCode !== code));
+        allClients = lsGet('cc_clients');
+        renderClients();
+      } else {
+        const { doc, deleteDoc, collection, query, where, getDocs } = firestoreOps;
+        await deleteDoc(doc(db, 'clients', code));
+        const snap = await getDocs(query(collection(db, 'tasks'), where('clientCode', '==', code)));
+        for (const d of snap.docs) { await deleteDoc(doc(db, 'tasks', d.id)); }
+      }
+      showToast('Cliente removido com sucesso.');
+    };
+
     window.copyInvite = (code, name) => {
       const url = window.location.href.split('?')[0];
-      const text = `Olá, ${name}! Acesse o app CheckChoque para enviar e acompanhar suas tarefas:\n\nLink: ${url}\nSeu código de acesso: ${code}\n\nDica: no celular, toque nos 3 pontinhos do navegador e escolha "Adicionar à tela inicial".`;
+      const text = `Olá, ${name}! Acesse o app CheckChoque para enviar tarefas, aprovar orçamentos e acompanhar a execução:\n\nLink: ${url}\nSeu código de acesso: ${code}\n\nDica: no celular, toque nos 3 pontinhos do navegador e escolha "Adicionar à tela inicial".`;
       navigator.clipboard.writeText(text).then(() => showToast('Convite e código copiados!'));
     };
 
@@ -439,6 +579,11 @@
       $('taskViewClientName').textContent = client.name || client.code;
       $('taskViewClientCode').textContent = client.code;
       $('taskViewClientMeta').textContent = [client.phone, client.address].filter(Boolean).join(' • ') || 'Acesso vinculado por código';
+      if (client.status === 'concluido') {
+        $('taskViewClientStatusBadge').classList.remove('hidden');
+      } else {
+        $('taskViewClientStatusBadge').classList.add('hidden');
+      }
 
       if (session.role === 'provider') {
         $('btnCopyInviteFromTasks').classList.remove('hidden');
@@ -459,7 +604,7 @@
         currentTasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         currentTasks.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         renderTasks();
-      }, (err) => {
+      }, () => {
         setStatus(false, 'Erro ao sincronizar tarefas. Verifique as regras do Firestore.');
       });
     }
@@ -467,22 +612,33 @@
     function renderTasks() {
       const search = $('inputSearchTask').value.trim().toLowerCase();
       const total = currentTasks.length;
-      const done = currentTasks.filter(t => t.completed).length;
+      const done = currentTasks.filter(t => getTaskStatus(t) === 'done').length;
       const pct = total ? Math.round((done / total) * 100) : 0;
 
+      const totalApproved = currentTasks
+        .filter(t => ['approved', 'done'].includes(getTaskStatus(t)))
+        .reduce((acc, t) => acc + Number(t.price || 0), 0);
+      const totalDone = currentTasks
+        .filter(t => getTaskStatus(t) === 'done')
+        .reduce((acc, t) => acc + Number(t.price || 0), 0);
+
+      $('totalApprovedValue').textContent = formatBRL(totalApproved);
+      $('totalDoneValue').textContent = formatBRL(totalDone);
       $('progressLabel').textContent = `${done}/${total} (${pct}%)`;
       $('progressBar').style.width = `${pct}%`;
 
       let filtered = currentTasks.filter(t => {
-        if (currentFilter === 'pending' && t.completed) return false;
-        if (currentFilter === 'done' && !t.completed) return false;
+        const st = getTaskStatus(t);
+        if (currentFilter === 'budget' && !['awaiting_quote', 'quoted', 'rejected'].includes(st)) return false;
+        if (currentFilter === 'approved' && st !== 'approved') return false;
+        if (currentFilter === 'done' && st !== 'done') return false;
         if (search && !((t.title || '').toLowerCase().includes(search) || (t.description || '').toLowerCase().includes(search))) return false;
         return true;
       });
 
       const container = $('tasksList');
       if (!filtered.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 text-slate-500 text-sm">Nenhuma tarefa encontrada.</div>`;
+        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 text-slate-500 text-sm">Nenhuma tarefa encontrada neste filtro.</div>`;
         return;
       }
 
@@ -494,47 +650,100 @@
       };
       const prioLabel = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
 
-      container.innerHTML = filtered.map(t => `
-        <div class="bg-white rounded-2xl p-4 shadow-sm border ${t.completed ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200'} flex items-start gap-3.5 transition">
-          <!-- CHECKBOX -->
-          <button onclick="${isProvider ? `window.toggleCheck('${t.id}')` : ''}"
-            class="mt-0.5 w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border-2 transition ${t.completed
-              ? 'bg-emerald-600 border-emerald-600 text-white'
-              : (isProvider ? 'border-slate-300 hover:border-emerald-500 bg-white cursor-pointer' : 'border-slate-200 bg-slate-50 cursor-default')}"
-            title="${isProvider ? (t.completed ? 'Desmarcar' : 'Dar CHECK') : 'Somente o prestador dá o check'}">
-            ${t.completed ? `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
-          </button>
+      const statusBadge = {
+        awaiting_quote: '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold">Aguardando orçamento</span>',
+        quoted: '<span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-semibold">Orçamento enviado</span>',
+        rejected: '<span class="px-2 py-0.5 rounded-md bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold">Orçamento recusado</span>',
+        approved: '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold">Aprovado — Pronto p/ execução</span>',
+        done: '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">Executado (CHECK)</span>'
+      };
 
-          <!-- CONTEÚDO -->
-          <div class="flex-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-bold text-slate-900 ${t.completed ? 'line-through text-slate-500' : ''}">${escapeHtml(t.title)}</span>
-              <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${prioBadge[t.priority] || prioBadge.media}">${prioLabel[t.priority] || 'Média'}</span>
+      container.innerHTML = filtered.map(t => {
+        const st = getTaskStatus(t);
+        const canCheck = isProvider && (st === 'approved' || st === 'done');
+
+        return `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border ${st === 'done' ? 'border-emerald-200 bg-emerald-50/40' : (st === 'approved' ? 'border-amber-200' : 'border-slate-200')} space-y-3 transition">
+          <div class="flex items-start gap-3.5">
+            <!-- CHECKBOX (LIBERADO APÓS APROVAÇÃO) -->
+            <button onclick="${canCheck ? `window.toggleCheck('${t.id}')` : ''}"
+              class="mt-0.5 w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border-2 transition ${
+                st === 'done'
+                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                  : (canCheck
+                      ? 'border-emerald-500 hover:bg-emerald-50 bg-white cursor-pointer'
+                      : 'border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed')
+              }"
+              title="${st === 'done' ? (isProvider ? 'Desmarcar' : 'Concluído') : (canCheck ? 'Dar CHECK' : 'Aguardando aprovação do orçamento pelo cliente')}">
+              ${st === 'done'
+                ? `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+                : (canCheck ? '' : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>`)
+              }
+            </button>
+
+            <!-- CONTEÚDO -->
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-900 ${st === 'done' ? 'line-through text-slate-500' : ''}">${escapeHtml(t.title)}</span>
+                <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${prioBadge[t.priority] || prioBadge.media}">${prioLabel[t.priority] || 'Média'}</span>
+                ${statusBadge[st] || ''}
+              </div>
+              ${t.description ? `<p class="text-sm text-slate-600 mt-1 whitespace-pre-line">${escapeHtml(t.description)}</p>` : ''}
+
+              <!-- BLOCO DE ORÇAMENTO -->
+              ${(t.price !== undefined && t.price !== null && t.price !== '') ? `
+                <div class="mt-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="text-xs text-slate-500 font-medium">Valor orçado:</span>
+                    <span class="ml-1.5 text-sm font-bold text-slate-900">${formatBRL(t.price)}</span>
+                    ${t.quoteNote ? `<p class="text-xs text-slate-600 mt-0.5">${escapeHtml(t.quoteNote)}</p>` : ''}
+                  </div>
+                </div>` : ''}
+
+              <div class="text-[11px] text-slate-400 mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                <span>Criada: ${formatDate(t.createdAt)}</span>
+                ${t.approvedAt ? `<span class="text-amber-700 font-medium">Aprovada: ${formatDate(t.approvedAt)}</span>` : ''}
+                ${st === 'done' && t.completedAt ? `<span class="text-emerald-700 font-semibold">Concluída: ${formatDate(t.completedAt)}</span>` : ''}
+              </div>
+
+              ${st === 'done' && t.providerNote ? `
+                <div class="mt-2.5 p-2.5 rounded-xl bg-emerald-100/70 border border-emerald-200 text-xs text-emerald-900">
+                  <strong>Obs. da conclusão:</strong> ${escapeHtml(t.providerNote)}
+                </div>` : ''}
             </div>
-            ${t.description ? `<p class="text-sm text-slate-600 mt-1 whitespace-pre-line">${escapeHtml(t.description)}</p>` : ''}
-            <div class="text-[11px] text-slate-400 mt-2 flex flex-wrap gap-x-3 gap-y-1">
-              <span>Criada: ${formatDate(t.createdAt)}</span>
-              ${t.completed && t.completedAt ? `<span class="text-emerald-700 font-semibold">Concluída: ${formatDate(t.completedAt)}</span>` : ''}
+
+            <!-- AÇÕES EDITAR / EXCLUIR -->
+            <div class="flex flex-col gap-1">
+              ${(isProvider || st !== 'done') ? `
+                <button onclick="window.editTask('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50" title="Editar">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <button onclick="window.deleteTask('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Excluir">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              ` : ''}
             </div>
-            ${t.completed && t.providerNote ? `
-              <div class="mt-2.5 p-2.5 rounded-xl bg-emerald-100/70 border border-emerald-200 text-xs text-emerald-900">
-                <strong>Obs. do prestador:</strong> ${escapeHtml(t.providerNote)}
-              </div>` : ''}
           </div>
 
-          <!-- AÇÕES -->
-          <div class="flex flex-col gap-1">
-            ${(isProvider || !t.completed) ? `
-              <button onclick="window.editTask('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50" title="Editar">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          <!-- BARRA DE AÇÃO DE ORÇAMENTO -->
+          ${isProvider && ['awaiting_quote', 'quoted', 'rejected'].includes(st) ? `
+            <div class="pt-2 border-t border-slate-100 flex justify-end">
+              <button onclick="window.openQuoteModal('${t.id}')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">
+                ${st === 'awaiting_quote' ? 'Orçar Serviço (Definir Preço)' : 'Atualizar Orçamento'}
               </button>
-              <button onclick="window.deleteTask('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Excluir">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </div>` : ''}
+
+          ${!isProvider && st === 'quoted' ? `
+            <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2 justify-end">
+              <button onclick="window.respondQuote('${t.id}', false)" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold">
+                Recusar
               </button>
-            ` : ''}
-          </div>
-        </div>
-      `).join('');
+              <button onclick="window.respondQuote('${t.id}', true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">
+                Aceitar Orçamento (${formatBRL(t.price)})
+              </button>
+            </div>` : ''}
+        </div>`;
+      }).join('');
     }
 
     // Eventos de Login
@@ -589,6 +798,7 @@
         name,
         phone: $('newClientPhone').value.trim(),
         address: $('newClientAddress').value.trim(),
+        status: 'ativo',
         createdAt: new Date().toISOString()
       };
 
@@ -647,9 +857,13 @@
             id: 't_' + Date.now(),
             clientCode,
             ...payload,
+            status: 'awaiting_quote',
+            price: null,
+            quoteNote: '',
             completed: false,
             providerNote: '',
             createdAt: new Date().toISOString(),
+            approvedAt: null,
             completedAt: null
           });
         }
@@ -664,15 +878,73 @@
           await addDoc(collection(db, 'tasks'), {
             clientCode,
             ...payload,
+            status: 'awaiting_quote',
+            price: null,
+            quoteNote: '',
             completed: false,
             providerNote: '',
             createdAt: new Date().toISOString(),
+            approvedAt: null,
             completedAt: null
           });
         }
       }
       closeModal('modalNewTask');
-      showToast(editingTaskId ? 'Tarefa atualizada!' : 'Tarefa criada!');
+      showToast(editingTaskId ? 'Tarefa atualizada!' : 'Tarefa enviada para orçamento!');
+    };
+
+    // Orçar Tarefa (Prestador)
+    window.openQuoteModal = (id) => {
+      const t = currentTasks.find(x => x.id === id);
+      if (!t) return;
+      quotingTaskId = id;
+      $('quoteTaskLabel').textContent = t.title;
+      $('quoteTaskPrice').value = t.price ?? '';
+      $('quoteTaskNote').value = t.quoteNote || '';
+      openModal('modalQuoteTask');
+    };
+
+    $('btnConfirmQuote').onclick = async () => {
+      const rawPrice = $('quoteTaskPrice').value;
+      const price = parseFloat(rawPrice);
+      if (isNaN(price) || price < 0) return showToast('Informe um valor válido.', true);
+      const quoteNote = $('quoteTaskNote').value.trim();
+
+      const updateData = { price, quoteNote, status: 'quoted', quotedAt: new Date().toISOString() };
+
+      if (useLocalFallback) {
+        const list = lsGet('cc_tasks');
+        const i = list.findIndex(x => x.id === quotingTaskId);
+        if (i >= 0) list[i] = { ...list[i], ...updateData };
+        lsSet('cc_tasks', list);
+        currentTasks = list.filter(t => t.clientCode === currentClient.code);
+        renderTasks();
+      } else {
+        const { doc, updateDoc } = firestoreOps;
+        await updateDoc(doc(db, 'tasks', quotingTaskId), updateData);
+      }
+      closeModal('modalQuoteTask');
+      showToast('Orçamento enviado para o cliente!');
+    };
+
+    // Cliente aceitar ou recusar orçamento
+    window.respondQuote = async (id, accept) => {
+      const updateData = accept
+        ? { status: 'approved', approvedAt: new Date().toISOString() }
+        : { status: 'rejected' };
+
+      if (useLocalFallback) {
+        const list = lsGet('cc_tasks');
+        const i = list.findIndex(x => x.id === id);
+        if (i >= 0) list[i] = { ...list[i], ...updateData };
+        lsSet('cc_tasks', list);
+        currentTasks = list.filter(t => t.clientCode === session.code);
+        renderTasks();
+      } else {
+        const { doc, updateDoc } = firestoreOps;
+        await updateDoc(doc(db, 'tasks', id), updateData);
+      }
+      showToast(accept ? 'Orçamento aceito! Execução liberada.' : 'Orçamento recusado.');
     };
 
     // Dar Check / Desmarcar (Prestador)
@@ -681,20 +953,19 @@
       const t = currentTasks.find(x => x.id === id);
       if (!t) return;
 
-      if (t.completed) {
-        // Desmarcar
+      if (getTaskStatus(t) === 'done') {
         if (useLocalFallback) {
           const list = lsGet('cc_tasks');
           const i = list.findIndex(x => x.id === id);
-          if (i >= 0) { list[i].completed = false; list[i].completedAt = null; }
+          if (i >= 0) { list[i].completed = false; list[i].status = 'approved'; list[i].completedAt = null; }
           lsSet('cc_tasks', list);
           currentTasks = list.filter(x => x.clientCode === currentClient.code);
           renderTasks();
         } else {
           const { doc, updateDoc } = firestoreOps;
-          await updateDoc(doc(db, 'tasks', id), { completed: false, completedAt: null });
+          await updateDoc(doc(db, 'tasks', id), { completed: false, status: 'approved', completedAt: null });
         }
-        showToast('Tarefa reaberta.');
+        showToast('Tarefa reaberta para execução.');
       } else {
         completingTaskId = id;
         $('completeTaskLabel').textContent = t.title;
@@ -706,24 +977,18 @@
     $('btnConfirmComplete').onclick = async () => {
       const note = $('completeTaskNote').value.trim();
       const now = new Date().toISOString();
+      const updateData = { completed: true, status: 'done', completedAt: now, providerNote: note };
+
       if (useLocalFallback) {
         const list = lsGet('cc_tasks');
         const i = list.findIndex(x => x.id === completingTaskId);
-        if (i >= 0) {
-          list[i].completed = true;
-          list[i].completedAt = now;
-          list[i].providerNote = note;
-        }
+        if (i >= 0) list[i] = { ...list[i], ...updateData };
         lsSet('cc_tasks', list);
         currentTasks = list.filter(x => x.clientCode === currentClient.code);
         renderTasks();
       } else {
         const { doc, updateDoc } = firestoreOps;
-        await updateDoc(doc(db, 'tasks', completingTaskId), {
-          completed: true,
-          completedAt: now,
-          providerNote: note
-        });
+        await updateDoc(doc(db, 'tasks', completingTaskId), updateData);
       }
       closeModal('modalCompleteTask');
       showToast('CHECK confirmado!');
@@ -758,9 +1023,9 @@
     document.querySelectorAll('.filter-btn').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('.filter-btn').forEach(b => {
-          b.className = 'filter-btn flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100';
+          b.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100';
         });
-        btn.className = 'filter-btn flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white';
+        btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white';
         currentFilter = btn.dataset.filter;
         renderTasks();
       };
